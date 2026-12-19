@@ -67,6 +67,79 @@ describe('runtime-node check', () => {
   });
 });
 
+describe('Ruby and PHP ecosystem checks', () => {
+  it('checks Ruby against the repository pin', async () => {
+    const repo = makeFixtureRepo({
+      'Gemfile': 'source "https://rubygems.org"\n',
+      '.ruby-version': '3.3.1\n',
+    });
+    try {
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        only: ['ecosystem-ruby'],
+        runner: makeMockRunner({
+          commands: { 'ruby --version': { ok: true, stdout: 'ruby 3.3.1p0 (2024-04-23)' } },
+        }),
+      });
+      assert.equal(report.results[0].status, 'pass');
+      assert.match(report.results[0].message, /Ruby 3\.3\.1.*matches \.ruby-version/);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  it('reports a Ruby version mismatch', async () => {
+    const repo = makeFixtureRepo({ '.ruby-version': '3.2.0\n' });
+    try {
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        only: ['ecosystem-ruby'],
+        runner: makeMockRunner({
+          commands: { 'ruby --version': { ok: true, stdout: 'ruby 3.3.1' } },
+        }),
+      });
+      assert.equal(report.results[0].status, 'fail');
+      assert.match(report.results[0].message, /does not match \.ruby-version/);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  it('checks PHP against the repository pin and reports missing PHP', async () => {
+    const repo = makeFixtureRepo({
+      'composer.json': JSON.stringify({ name: 'demo/app' }),
+      '.php-version': '8.3.4\n',
+    });
+    try {
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        only: ['ecosystem-php'],
+        runner: makeMockRunner({
+          commands: { 'php --version': { ok: true, stdout: 'PHP 8.3.4 (cli)' } },
+        }),
+      });
+      assert.equal(report.results[0].status, 'pass');
+      assert.match(report.results[0].message, /PHP 8\.3\.4.*matches \.php-version/);
+    } finally {
+      repo.cleanup();
+    }
+
+    const missingRepo = makeFixtureRepo({ 'composer.json': '{"name":"demo/app"}' });
+    try {
+      const { report } = await runDoctor({
+        cwd: missingRepo.dir,
+        only: ['ecosystem-php'],
+        runner: makeMockRunner(),
+      });
+      assert.equal(report.results[0].status, 'fail');
+      assert.match(report.results[0].message, /PHP not found/);
+      assert.match(report.results[0].fix ?? '', /php\.net/);
+    } finally {
+      missingRepo.cleanup();
+    }
+  });
+});
+
 describe('Java and .NET ecosystem checks', () => {
   it('checks for a Java JDK when Maven project files are present', async () => {
     const repo = makeFixtureRepo({ 'pom.xml': '<project />\n' });
