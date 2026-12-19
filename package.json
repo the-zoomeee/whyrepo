@@ -1,6 +1,6 @@
 {
   "name": "whyrepo",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Zero-config, safe-by-design diagnostic CLI that tells you why a repo won't run on your machine — and how to fix it.",
   "type": "module",
   "bin": {
