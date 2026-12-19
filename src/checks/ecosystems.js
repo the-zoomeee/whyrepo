@@ -1,5 +1,15 @@
 import { extractVersion, satisfiesRange } from '../semver.js';
 
+const JAVA_PROJECT_MARKERS = [
+  'pom.xml',
+  'build.gradle',
+  'build.gradle.kts',
+  'settings.gradle',
+  'settings.gradle.kts',
+  '.java-version',
+  '.sdkmanrc',
+];
+
 /** @type {import('../types.js').CheckPlugin} */
 export const pythonCheck = {
   id: 'ecosystem-python',
@@ -169,6 +179,76 @@ export const rustCheck = {
       status: 'pass',
       message: `rustc ${current?.raw ?? ''}${msrvMatch ? ` (satisfies rust-version ${msrvMatch[1]})` : ''}`,
       evidence: [{ file: 'Cargo.toml' }],
+    };
+  },
+};
+
+/** @type {import('../types.js').CheckPlugin} */
+export const javaCheck = {
+  id: 'ecosystem-java',
+  title: 'Java JDK',
+  category: 'ecosystem',
+  description: 'Detects Maven and Gradle projects and checks that a Java development kit is installed.',
+  whatItChecks: [
+    'Detects Java projects from Maven, Gradle, .java-version, or SDKMAN configuration.',
+    'Runs the read-only `javac --version` command to verify a JDK is available.',
+  ],
+  detect(repo) {
+    return JAVA_PROJECT_MARKERS.some((file) => repo.exists(file));
+  },
+  async run({ repo, runner }) {
+    const marker = JAVA_PROJECT_MARKERS.find((file) => repo.exists(file)) ?? 'Java project files';
+    const res = await runner.run('javac', ['--version']);
+    if (!res.ok) {
+      return {
+        status: 'fail',
+        message: `Java JDK not found (repo contains ${marker})`,
+        evidence: [{ file: marker }],
+        fix: 'Install a JDK from https://adoptium.net/',
+      };
+    }
+
+    const current = extractVersion(res.stdout || res.stderr);
+    return {
+      status: 'pass',
+      message: `Java JDK ${current?.raw ?? 'found'} (javac)`,
+      evidence: [{ file: marker }],
+    };
+  },
+};
+
+/** @type {import('../types.js').CheckPlugin} */
+export const dotnetCheck = {
+  id: 'ecosystem-dotnet',
+  title: '.NET SDK',
+  category: 'ecosystem',
+  description: 'Detects .NET projects and checks that the SDK selected for the repository is available.',
+  whatItChecks: [
+    'Detects .NET solution and project files or global.json.',
+    'Runs the read-only `dotnet --version` command from the repository so global.json SDK selection is respected.',
+  ],
+  detect(repo) {
+    return repo.exists('global.json') ||
+      repo.listDir().some((file) => /\.(csproj|fsproj|vbproj|sln|slnx)$/i.test(file));
+  },
+  async run({ repo, runner }) {
+    const projectFile = repo.listDir().find((file) => /\.(csproj|fsproj|vbproj|sln|slnx)$/i.test(file));
+    const marker = repo.exists('global.json') ? 'global.json' : projectFile ?? '.NET project files';
+    const res = await runner.run('dotnet', ['--version'], { cwd: repo.root });
+    if (!res.ok) {
+      return {
+        status: 'fail',
+        message: `No compatible .NET SDK found (repo contains ${marker})`,
+        evidence: [{ file: marker }],
+        fix: 'Install a compatible .NET SDK from https://dotnet.microsoft.com/download',
+      };
+    }
+
+    const current = extractVersion(res.stdout || res.stderr);
+    return {
+      status: 'pass',
+      message: `.NET SDK ${current?.raw ?? (res.stdout || 'found')} selected for this repository`,
+      evidence: [{ file: marker }],
     };
   },
 };

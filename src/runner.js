@@ -29,6 +29,8 @@ export const ALLOWED_COMMANDS = new Map([
   ['go', ['version']],
   ['rustc', ['--version']],
   ['cargo', ['--version']],
+  ['javac', ['--version']],
+  ['dotnet', ['--version']],
   ['nvm', ['--version']],
   ['fnm', ['--version']],
   ['volta', ['--version']],
