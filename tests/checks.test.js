@@ -67,6 +67,71 @@ describe('runtime-node check', () => {
   });
 });
 
+describe('Java and .NET ecosystem checks', () => {
+  it('checks for a Java JDK when Maven project files are present', async () => {
+    const repo = makeFixtureRepo({ 'pom.xml': '<project />\n' });
+    try {
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        only: ['ecosystem-java'],
+        runner: makeMockRunner({
+          commands: { 'javac --version': { ok: true, stdout: 'javac 21.0.2' } },
+        }),
+      });
+      assert.equal(report.results[0].status, 'pass');
+      assert.match(report.results[0].message, /Java JDK 21\.0\.2/);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  it('reports a missing Java JDK with a useful project marker and install hint', async () => {
+    const repo = makeFixtureRepo({ 'build.gradle.kts': 'plugins { java }\n' });
+    try {
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        only: ['ecosystem-java'],
+        runner: makeMockRunner(),
+      });
+      assert.equal(report.results[0].status, 'fail');
+      assert.match(report.results[0].message, /Java JDK not found/);
+      assert.match(report.results[0].fix ?? '', /adoptium\.net/);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  it('checks the .NET SDK selected from the repository directory for global.json', async () => {
+    const repo = makeFixtureRepo({
+      'global.json': JSON.stringify({ sdk: { version: '8.0.100' } }),
+      'App.csproj': '<Project />\n',
+    });
+    try {
+      const baseRunner = makeMockRunner({
+        commands: { 'dotnet --version': { ok: true, stdout: '8.0.204' } },
+      });
+      let commandCwd;
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        only: ['ecosystem-dotnet'],
+        runner: {
+          ...baseRunner,
+          async run(cmd, args, options) {
+            commandCwd = options?.cwd;
+            return baseRunner.run(cmd, args, options);
+          },
+        },
+      });
+      assert.equal(report.results[0].status, 'pass');
+      assert.match(report.results[0].message, /\.NET SDK 8\.0\.204/);
+      assert.deepEqual(report.results[0].evidence, [{ file: 'global.json' }]);
+      assert.equal(commandCwd, repo.dir);
+    } finally {
+      repo.cleanup();
+    }
+  });
+});
+
 describe('package-manager check', () => {
   it('fails when pnpm lockfile exists and pnpm is missing', async () => {
     const repo = makeFixtureRepo({
