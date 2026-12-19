@@ -1,0 +1,14 @@
+export { BUILTIN_CHECKS } from './checks/index.js';
+export { parseDevcontainer, parseWorkflowSpec, stripJsonComments } from './checks/ci-drift.js';
+export { parseComposeServices } from './checks/docker-services.js';
+export { parseEnvFileDetailed, parseEnvKeys } from './checks/env-vars.js';
+export { extractLocalServiceTargets } from './checks/local-services.js';
+export { detectBinaryOs } from './checks/platform-compat.js';
+export { extractLeadingCommand } from './checks/required-tools.js';
+export { loadConfig } from './config.js';
+export { findCheckById, runDoctor, SCHEMA_VERSION, TOOL_VERSION } from './engine.js';
+export { executeSafeFixes, planSafeFixes } from './fix.js';
+export { formatExplain, formatJson, formatMarkdownReport, formatTerminal } from './format.js';
+export { createRepoContext } from './repo.js';
+export { ALLOWED_COMMANDS, createSafeRunner, findOnPath, isCommandAllowed } from './runner.js';
+export { compareVersions, extractVersion, parseVersion, satisfiesRange } from './semver.js';

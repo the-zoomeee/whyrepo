@@ -1,0 +1,44 @@
+{
+  "name": "whyrepo",
+  "version": "1.0.3",
+  "description": "Zero-config, safe-by-design diagnostic CLI that tells you why a repo won't run on your machine — and how to fix it.",
+  "type": "module",
+  "bin": {
+    "whyrepo": "bin/whyrepo.js"
+  },
+  "main": "./src/index.js",
+  "types": "./src/types.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/types.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE",
+    "package.json"
+  ],
+  "scripts": {
+    "start": "node ./bin/whyrepo.js",
+    "test": "node --test tests/*.test.js",
+    "prepublishOnly": "npm test",
+    "check:self": "node ./bin/whyrepo.js --verbose"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "keywords": [
+    "cli",
+    "doctor",
+    "onboarding",
+    "diagnostics",
+    "dx",
+    "environment",
+    "monorepo"
+  ],
+  "license": "MIT",
+  "author": "the-zoomeee"
+}
