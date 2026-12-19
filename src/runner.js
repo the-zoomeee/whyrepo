@@ -31,6 +31,8 @@ export const ALLOWED_COMMANDS = new Map([
   ['cargo', ['--version']],
   ['javac', ['--version']],
   ['dotnet', ['--version']],
+  ['ruby', ['--version']],
+  ['php', ['--version']],
   ['nvm', ['--version']],
   ['fnm', ['--version']],
   ['volta', ['--version']],

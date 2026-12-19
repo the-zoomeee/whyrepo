@@ -12,6 +12,8 @@ describe('safe command runner', () => {
     assert.equal(isCommandAllowed('go', ['version']), true);
     assert.equal(isCommandAllowed('javac', ['--version']), true);
     assert.equal(isCommandAllowed('dotnet', ['--version']), true);
+    assert.equal(isCommandAllowed('ruby', ['--version']), true);
+    assert.equal(isCommandAllowed('php', ['--version']), true);
   });
 
   it('rejects arbitrary commands and unsafe arguments', async () => {

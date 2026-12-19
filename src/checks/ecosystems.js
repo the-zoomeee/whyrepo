@@ -252,3 +252,107 @@ export const dotnetCheck = {
     };
   },
 };
+
+
+/** @type {import('../types.js').CheckPlugin} */
+export const rubyCheck = {
+  id: 'ecosystem-ruby',
+  title: 'Ruby runtime',
+  category: 'ecosystem',
+  description: 'Detects Ruby projects and checks the installed version against .ruby-version when present.',
+  whatItChecks: [
+    'Detects Gemfile, gemspec, or .ruby-version project markers.',
+    'Runs the read-only `ruby --version` command and checks a numeric .ruby-version pin.',
+  ],
+  detect(repo) {
+    return repo.exists('Gemfile') || repo.exists('.ruby-version') ||
+      repo.listDir().some((file) => /\.gemspec$/i.test(file));
+  },
+  async run({ repo, runner }) {
+    const marker = repo.exists('.ruby-version')
+      ? '.ruby-version'
+      : repo.exists('Gemfile')
+        ? 'Gemfile'
+        : repo.listDir().find((file) => /\.gemspec$/i.test(file)) ?? 'Ruby project files';
+    const res = await runner.run('ruby', ['--version']);
+    if (!res.ok) {
+      const fix = repo.platform === 'darwin'
+        ? 'brew install ruby'
+        : repo.platform === 'win32'
+          ? 'Install Ruby from https://rubyinstaller.org/'
+          : 'sudo apt install ruby-full';
+      return {
+        status: 'fail',
+        message: `Ruby not found (repo contains ${marker})`,
+        evidence: [{ file: marker }],
+        fix,
+      };
+    }
+
+    const current = extractVersion(res.stdout || res.stderr);
+    const pin = repo.readText('.ruby-version')?.split(/\r?\n/)[0]?.trim().replace(/^ruby-/, '');
+    if (pin && current && satisfiesRange(current.raw, pin) === false) {
+      return {
+        status: 'fail',
+        message: `Ruby ${current.raw} does not match .ruby-version (${pin})`,
+        evidence: [{ file: '.ruby-version', detail: pin }],
+        fix: `Install Ruby ${pin} with a version manager such as mise or ruby-build`,
+      };
+    }
+
+    return {
+      status: 'pass',
+      message: `Ruby ${current?.raw ?? 'found'}${pin ? ` (matches .ruby-version ${pin})` : ''}`,
+      evidence: [{ file: marker }],
+    };
+  },
+};
+
+/** @type {import('../types.js').CheckPlugin} */
+export const phpCheck = {
+  id: 'ecosystem-php',
+  title: 'PHP runtime',
+  category: 'ecosystem',
+  description: 'Detects Composer and PHP projects and checks the installed version against .php-version when present.',
+  whatItChecks: [
+    'Detects composer.json, composer.lock, artisan, or .php-version project markers.',
+    'Runs the read-only `php --version` command and checks a numeric .php-version pin.',
+  ],
+  detect(repo) {
+    return ['composer.json', 'composer.lock', 'artisan', '.php-version'].some((file) => repo.exists(file));
+  },
+  async run({ repo, runner }) {
+    const marker = ['.php-version', 'composer.json', 'composer.lock', 'artisan'].find((file) => repo.exists(file)) ?? 'PHP project files';
+    const res = await runner.run('php', ['--version']);
+    if (!res.ok) {
+      const fix = repo.platform === 'darwin'
+        ? 'brew install php'
+        : repo.platform === 'win32'
+          ? 'Install PHP from https://windows.php.net/download/'
+          : 'sudo apt install php-cli';
+      return {
+        status: 'fail',
+        message: `PHP not found (repo contains ${marker})`,
+        evidence: [{ file: marker }],
+        fix,
+      };
+    }
+
+    const current = extractVersion(res.stdout || res.stderr);
+    const pin = repo.readText('.php-version')?.split(/\r?\n/)[0]?.trim().replace(/^php-/, '');
+    if (pin && current && satisfiesRange(current.raw, pin) === false) {
+      return {
+        status: 'fail',
+        message: `PHP ${current.raw} does not match .php-version (${pin})`,
+        evidence: [{ file: '.php-version', detail: pin }],
+        fix: `Install PHP ${pin} (https://www.php.net/downloads.php)`,
+      };
+    }
+
+    return {
+      status: 'pass',
+      message: `PHP ${current?.raw ?? 'found'}${pin ? ` (matches .php-version ${pin})` : ''}`,
+      evidence: [{ file: marker }],
+    };
+  },
+};
