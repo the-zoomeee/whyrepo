@@ -2,7 +2,7 @@ import { buildReadinessCheck } from './build-readiness.js';
 import { ciDriftCheck } from './ci-drift.js';
 import { dependenciesCheck } from './dependencies.js';
 import { dockerServicesCheck } from './docker-services.js';
-import { dotnetCheck, goCheck, javaCheck, pythonCheck, rustCheck } from './ecosystems.js';
+import { dotnetCheck, goCheck, javaCheck, phpCheck, pythonCheck, rubyCheck, rustCheck } from './ecosystems.js';
 import { envVarsCheck } from './env-vars.js';
 import { maintainerHygieneCheck } from './hygiene.js';
 import { localServicesCheck } from './local-services.js';
@@ -32,6 +32,8 @@ export const BUILTIN_CHECKS = [
   rustCheck,
   javaCheck,
   dotnetCheck,
+  rubyCheck,
+  phpCheck,
   gitCheck,
   maintainerHygieneCheck,
 ];

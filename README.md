@@ -24,7 +24,7 @@ A zero-dependency, safe-by-design diagnostic CLI that tells you **why a repo won
   - `docker-services`: parses Compose services, images, and short/long/interpolated ports; checks Docker CLI, daemon, and Compose plugin.
   - `ports`: TCP loopback bind check for Compose ports, devcontainer `forwardPorts`, configured ports, and dev script ports — reports owning process where allowed.
   - `required-tools`: infers leading CLI commands from `package.json` scripts and `Makefile` targets with smart builtin/local-bin filtering and line-number evidence.
-  - `ecosystem-python`, `ecosystem-go`, `ecosystem-rust`, `ecosystem-java`, `ecosystem-dotnet`: lightweight language/toolchain checks that activate only when detected.
+  - `ecosystem-python`, `ecosystem-go`, `ecosystem-rust`, `ecosystem-java`, `ecosystem-dotnet`, `ecosystem-ruby`, `ecosystem-php`: lightweight language/toolchain checks that activate only when detected.
   - `git` & `maintainer-hygiene`: verifies `git` is installed and surfaces gentle onboarding hints (missing Node pin, lockfile, or `.env.example`).
 
 ## Usage
