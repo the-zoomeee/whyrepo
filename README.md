@@ -13,7 +13,7 @@ A zero-dependency, safe-by-design diagnostic CLI that tells you **why a repo won
   - Declarative `whyrepo.config.json` loads automatically; JS config (`whyrepo.config.mjs`) with custom checks requires explicit `--trust-config`.
 - **Checks**:
   - `runtime-node`: `.nvmrc`, `.node-version`, `.tool-versions`, `.mise.toml`/`mise.toml`, `package.json#engines.node`, `volta.node`, LTS codenames, plus version-manager detection (`nvm`, `fnm`, `volta`, `asdf`, `mise`).
-  - `ci-drift`: compares `.github/workflows/*.yml` and `.devcontainer/devcontainer.json` Node versions & services against local Node and `.nvmrc`.
+  - `ci-drift`: compares GitHub Actions and devcontainer runtime versions for Node, Python, Go, Rust, Java, .NET, Ruby, and PHP against repository pins; it also checks local Node and CI services.
   - `package-manager`: `packageManager`, `devEngines.packageManager`, lockfiles, missing PM, major version mismatch, and **conflicting lockfiles** warning.
   - `dependencies`: `node_modules` existence, Yarn PnP awareness, content-level npm lockfile diffing (`package-lock.json` vs `node_modules/.package-lock.json`), and fallback timestamp checks.
   - `build-readiness`: Prisma client generation status and unbuilt monorepo workspace `dist/` outputs.
