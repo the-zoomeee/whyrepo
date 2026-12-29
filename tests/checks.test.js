@@ -707,4 +707,119 @@ describe('build-readiness, platform-compat, and ci-drift checks', () => {
       repo.cleanup();
     }
   });
+
+  it('detects repository pin drift for supported runtimes against GitHub Actions', async () => {
+    const repo = makeFixtureRepo({
+      '.nvmrc': '20\n',
+      '.python-version': '3.12.3\n',
+      'go.mod': 'module example.com/app\n\ngo 1.24\n',
+      'Cargo.toml': '[package]\nname = "app"\nversion = "0.1.0"\nrust-version = "1.82"\n',
+      '.java-version': '21\n',
+      'global.json': JSON.stringify({ sdk: { version: '8.0.100', rollForward: 'latestMajor' } }),
+      '.ruby-version': '3.3.2\n',
+      '.php-version': '8.3\n',
+      '.github/workflows/ci.yml': [
+        'jobs:',
+        '  test:',
+        '    steps:',
+        '      - uses: actions/setup-node@v4',
+        '        with:',
+        '          node-version: 20',
+        '          python-version: 3.11',
+        '          go-version: 1.23',
+        '          rust-version: 1.80',
+        '          java-version: 17',
+        '          dotnet-version: 7.0.100',
+        '          ruby-version: 3.2',
+        '          php-version: 8.2',
+      ].join('\n'),
+    });
+    try {
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        nodeVersion: 'v20.11.0',
+        only: ['ci-drift'],
+        runner: makeMockRunner(),
+      });
+      for (const runtime of ['python', 'go', 'rust', 'java', 'dotnet', 'ruby', 'php']) {
+        assert.ok(report.results.some((result) => result.id === `ci-drift:pin-mismatch:${runtime}`), `${runtime} drift should be reported`);
+      }
+      assert.ok(!report.results.some((result) => result.id === 'ci-drift:pin-mismatch'));
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  it('accepts Python ranges, minimum Go/Rust versions, and .NET roll-forward', async () => {
+    const repo = makeFixtureRepo({
+      'pyproject.toml': '[project]\nrequires-python = ">=3.11,<3.13"\n',
+      'go.mod': 'module example.com/app\n\ngo 1.23\n',
+      'Cargo.toml': '[package]\nname = "app"\nversion = "0.1.0"\nrust-version = "1.80"\n',
+      'global.json': JSON.stringify({ sdk: { version: '8.0.100', rollForward: 'latestPatch' } }),
+      'composer.json': JSON.stringify({ require: { php: '^8.2' } }),
+      '.github/workflows/ci.yml': [
+        'jobs:',
+        '  test:',
+        '    steps:',
+        '      - run: test',
+        '        python-version: 3.12',
+        '        go-version: 1.24.x',
+        '        rust-version: 1.82',
+        '        dotnet-version: 8.0.101',
+        '        php-version: 8.3',
+      ].join('\n'),
+    });
+    try {
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        only: ['ci-drift'],
+        runner: makeMockRunner(),
+      });
+      assert.equal(report.results[0].status, 'pass');
+      assert.ok(!report.results.some((result) => result.id.includes('pin-mismatch')));
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  it('respects the .NET default patch roll-forward feature band', async () => {
+    const repo = makeFixtureRepo({
+      'global.json': JSON.stringify({ sdk: { version: '8.0.100' } }),
+      '.github/workflows/ci.yml': 'jobs:\n  test:\n    steps:\n      - run: test\n        dotnet-version: 8.0.300\n',
+    });
+    try {
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        only: ['ci-drift'],
+        runner: makeMockRunner(),
+      });
+      assert.ok(report.results.some((result) => result.id === 'ci-drift:pin-mismatch:dotnet'));
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  it('reads runtime versions from devcontainer images and features', async () => {
+    const repo = makeFixtureRepo({
+      '.python-version': '3.12\n',
+      'go.mod': 'module example.com/app\n\ngo 1.23\n',
+      '.devcontainer/devcontainer.json': JSON.stringify({
+        image: 'mcr.microsoft.com/devcontainers/python:1-3.11-bookworm',
+        features: {
+          'ghcr.io/devcontainers/features/go:1': { version: '1.24' },
+        },
+      }),
+    });
+    try {
+      const { report } = await runDoctor({
+        cwd: repo.dir,
+        only: ['ci-drift'],
+        runner: makeMockRunner(),
+      });
+      assert.ok(report.results.some((result) => result.id === 'ci-drift:pin-mismatch:python'));
+      assert.ok(!report.results.some((result) => result.id === 'ci-drift:pin-mismatch:go'));
+    } finally {
+      repo.cleanup();
+    }
+  });
 });
